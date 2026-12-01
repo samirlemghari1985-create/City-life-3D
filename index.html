@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>City Life 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bc8e8;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+.pill{background:#101d2ddd;color:white;padding:9px 12px;border-radius:12px;font-weight:bold;font-size:13px}
+#tip{position:absolute;top:55px;left:50%;transform:translateX(-50%);background:#101d2ddd;color:white;padding:8px 12px;border-radius:10px;font-size:12px;white-space:nowrap}
+#pad{position:absolute;bottom:18px;left:14px;display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:48px 48px;gap:4px}
+button{border:1px solid #ffffff80;background:#101d2ddd;color:white;border-radius:13px;font-size:22px;font-weight:bold;touch-action:none}
+#up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#jump{position:absolute;bottom:28px;right:20px;width:76px;height:76px;border-radius:50%;background:#e5a52b;color:#1c2020;font-size:13px}
+#message{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);background:#101d2ddd;color:white;padding:8px 12px;border-radius:10px;font-size:12px;white-space:nowrap}
+
+#hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{background:linear-gradient(135deg,#101d2df2,#24445aee);border:1px solid #ffffff55;border-radius:14px;padding:9px 13px;font-weight:900;letter-spacing:1px;color:#fff;box-shadow:0 4px 15px #0004}
+.brand small{display:block;font-size:9px;letter-spacing:3px;color:#a9d9ed;margin-top:3px}
+.stats{display:flex;gap:6px}.stat{background:#101d2de8;border:1px solid #ffffff55;color:#fff;border-radius:13px;padding:10px 11px;font-weight:bold;font-size:12px;box-shadow:0 4px 15px #0004}
+#missionCard{position:absolute;top:86px;left:12px;width:min(245px,67vw);background:#101d2de8;border:1px solid #ffffff55;border-radius:14px;padding:11px 12px;color:white;box-shadow:0 5px 18px #0004}
+.missionTop{display:flex;justify-content:space-between;font-size:10px;color:#9edcf1;font-weight:bold;letter-spacing:1px}
+#taskName{font-size:13px;font-weight:bold;margin:9px 0 8px}
+.progress{height:6px;background:#ffffff30;border-radius:8px;overflow:hidden}.progress div{height:100%;width:0;background:#4dd49b;transition:width .2s}
+.reward{font-size:11px;color:#d6e8ee;margin-top:7px}.reward b{color:#ffdc75}
+#tip{top:auto;bottom:120px;left:50%;transform:translateX(-50%);background:#101d2dcc;color:white;padding:7px 11px;border-radius:10px;font-size:11px;white-space:nowrap}
+#startScreen{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#102535dd,#183d42bb)}
+.startPanel{width:min(330px,88vw);padding:28px 22px;border:1px solid #ffffff66;border-radius:22px;background:linear-gradient(145deg,#1c3948f5,#10212ff5);box-shadow:0 18px 55px #0008;text-align:center;color:#fff}
+.gameLogo{font-size:30px;font-weight:1000;letter-spacing:2px}.gameLogo span{color:#6ee0c0}
+.startPanel p{font-size:10px;letter-spacing:4px;color:#b8dce7;margin:8px 0 20px}
+.startPreview{font-size:34px;padding:16px;background:#ffffff12;border-radius:14px;margin-bottom:20px}
+#startBtn{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#28bd91,#70d5b1);color:#092b2a;font-size:16px;font-weight:900}
+.startPanel small{display:block;color:#c5d9df;font-size:10px;margin-top:14px}
+
+
+#actionPanel{display:none;position:absolute;right:18px;bottom:125px;min-width:145px;padding:10px;border-radius:14px;background:#101d2ded;border:1px solid #ffffff66;color:#fff;text-align:center;box-shadow:0 5px 18px #0005}
+#actionTitle{font-size:12px;font-weight:bold;margin-bottom:8px}
+#actionBtn{width:100%;padding:10px 12px;background:#35c99b;color:#092b2a;font-size:12px;border:0;border-radius:10px}
+#message{max-width:85vw;white-space:normal;text-align:center}
+#tip{max-width:90vw;text-align:center;white-space:normal}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="brand">🏙️ CITY LIFE <small>OPEN WORLD • HD UPDATE</small></div>
+ <div class="stats"><div class="stat">💵 <span id="cash">0</span> $</div><div class="stat">⭐ Level <span id="level">1</span></div></div>
+</div>
+<div id="missionCard">
+ <div class="missionTop"><span>📋 DAILY TASK</span><span id="taskCount">1 / 3</span></div>
+ <div id="taskName">📦 Delivery: visit the blue shop</div>
+ <div class="progress"><div id="progressBar"></div></div>
+ <div class="reward">Reward: <b id="reward">$50</b></div>
+</div>
+<div id="tip">HD CITY • Drag to rotate camera • Explore the construction site</div>
+<div id="startScreen">
+ <div class="startPanel">
+  <div class="gameLogo">CITY LIFE <span>3D</span></div>
+  <p>YOUR CITY. YOUR STORY.</p>
+  <div class="startPreview">🏙️　🚶　🌳　🏡</div>
+  <button id="startBtn">▶ PLAY NOW</button>
+  <small>Move with the on-screen controls or WASD</small>
+ </div>
+</div>
+<div id="pad"><button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div>
+<button id="jump">JUMP</button>
+<div id="actionPanel"><div id="actionTitle">Nearby place</div><button id="actionBtn">INTERACT</button></div>
+<div id="message">Welcome to your 3D city!</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),gl=canvas.getContext('webgl',{antialias:true});
+if(!gl){document.getElementById('message').textContent='This browser does not support WebGL.';return;}
+const vs=`attribute vec3 p; attribute vec3 c; uniform mat4 mvp; varying vec3 col; void main(){gl_Position=mvp*vec4(p,1.0);col=c;}`;
+const fs=`precision mediump float; varying vec3 col; void main(){gl_FragColor=vec4(col,1.0);}`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s}
+const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+const verts=[],cols=[],inds=[];
+function cube(x,y,z,sx,sy,sz,color){
+ const base=verts.length/3;
+ const faces=[
+  [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1],0.95],
+  [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1],0.75],
+  [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1],1.12],
+  [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],0.62],
+  [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1],0.85],
+  [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1],0.8]
+ ];
+ for(const f of faces){const k=f[4];for(const v of f.slice(0,4)){verts.push(x+v[0]*sx/2,y+v[1]*sy/2,z+v[2]*sz/2);cols.push(color[0]*k,color[1]*k,color[2]*k)}
+ const n=verts.length/3;inds.push(n-4,n-3,n-2,n-4,n-2,n-1);}
+}
+function building(x,z,w,d,h,wall,roof){
+ cube(x,h/2,z,w,h,d,wall);
+ cube(x,h+0.18,z,w+0.45,0.35,d+0.45,roof);
+ // Repeated windows, floor bands, frames and a visible entrance.
+ const floors=Math.max(2,Math.floor(h/3.1));
+ const cols=Math.max(2,Math.floor(w/4.2));
+ for(let f=0;f<floors;f++){
+  const wy=2.0+f*(h-3.1)/floors;
+  cube(x,wy-.72,z+d/2+.035,w+.04,.10,.10,[.48,.43,.36]);
+  for(let c=0;c<cols;c++){
+   const wx=x-w/2+(c+.5)*w/cols;
+   const ww=Math.min(1.55,w/cols*.55);
+   cube(wx,wy,z+d/2+.075,ww,1.15,.055,[.13,.29,.37]);
+   cube(wx,wy,z+d/2+.11,ww*.82,.88,.025,[.38,.70,.78]);
+   cube(wx,wy,z+d/2+.13,.055,.98,.035,[.17,.22,.23]);
+   cube(wx,wy+.57,z+d/2+.13,ww*.9,.055,.035,[.17,.22,.23]);
+   cube(wx,wy-.59,z+d/2+.14,ww*1.12,.10,.12,[.67,.65,.58]);
+  }
+ }
+ cube(x,h*.20,z+d/2+.12,w*.18,h*.38,.16,[.22,.15,.12]);
+ cube(x,h*.20,z+d/2+.22,w*.12,h*.30,.035,[.12,.30,.38]);
+ // Corner columns and roof parapet.
+ cube(x-w/2+.16,h/2,z+d/2+.08,.18,h,.16,[.82,.78,.68]);
+ cube(x+w/2-.16,h/2,z+d/2+.08,.18,h,.16,[.82,.78,.68]);
+}
+function tree(x,z){cube(x,.65,z,.28,1.3,.28,[.42,.24,.1]);cube(x,1.65,z,.95,1.25,.95,[.12,.48,.2]);cube(x-.28,1.35,z+.12,.65,.8,.65,[.16,.56,.23]);}
+const groundStart=verts.length/3;
+cube(0,-.2,0,180,.3,180,[.27,.62,.3]);
+// broad asphalt roads, intersections
+cube(0,-.02,0,18,.08,180,[.22,.25,.27]);cube(0,-.01,0,180,.08,18,[.22,.25,.27]);
+cube(0,.03,0,.25,.02,180,[.9,.85,.57]);cube(0,.03,0,180,.02,.25,[.9,.85,.57]);
+// city blocks
+building(-28, -28,18,17,11,[.72,.43,.28],[.24,.2,.18]);
+building(28,-28,19,17,15,[.77,.68,.52],[.3,.25,.2]);
+building(-28,28,18,18,13,[.35,.56,.75],[.23,.24,.28]);
+building(28,28,20,18,10,[.79,.57,.36],[.32,.2,.15]);
+building(-55,-10,14,20,18,[.7,.72,.7],[.22,.26,.3]);
+building(55,12,15,20,20,[.65,.52,.4],[.25,.22,.18]);
+building(-12,-58,20,14,9,[.75,.52,.36],[.25,.2,.16]);
+building(15,58,22,16,12,[.65,.7,.73],[.2,.24,.28]);
+for(let i=-5;i<=5;i++){tree(i*10-8,-13);tree(i*10+7,14);tree(-13,i*10+8);tree(14,i*10-8)}
+
+// Sidewalks, road markings and street furniture add scale and depth.
+cube(-11,.02,0,3,.12,180,[.52,.53,.50]);cube(11,.02,0,3,.12,180,[.52,.53,.50]);
+cube(0,.02,-11,180,.12,3,[.52,.53,.50]);cube(0,.02,11,180,.12,3,[.52,.53,.50]);
+for(let z=-78;z<78;z+=12){
+ cube(-.9,.055,z, .12,.025,5,[.93,.89,.70]);
+ cube(.9,.055,z, .12,.025,5,[.93,.89,.70]);
+}
+function lamp(x,z){
+ cube(x,2.0,z,.16,4,.16,[.20,.22,.23]);
+ cube(x,3.9,z+.55,.14,.14,1.1,[.20,.22,.23]);
+ cube(x,3.78,z+1.0,.48,.20,.42,[.95,.82,.48]);
+}
+for(let i=-3;i<=3;i++){lamp(-13,i*20);lamp(13,i*20)}
+// A detailed but non-operating construction display: fenced site, rubble and parked excavator.
+cube(48,.10,43,25,.18,23,[.42,.39,.32]);
+for(let x=37;x<=59;x+=5){
+ cube(x,.9,31,.12,1.8,.12,[.90,.68,.12]);
+ cube(x,.9,55,.12,1.8,.12,[.90,.68,.12]);
+}
+cube(48,1.45,31,23,.12,.12,[.90,.68,.12]);cube(48,1.45,55,23,.12,.12,[.90,.68,.12]);
+cube(38,1.45,43,.12,.12,24,[.90,.68,.12]);cube(58,1.45,43,.12,.12,24,[.90,.68,.12]);
+// rubble heaps as low-poly stone piles
+for(let i=0;i<13;i++){
+ const rx=39+(i*7%17), rz=38+(i*11%11);
+ cube(rx,.45+(i%3)*.13,rz,1.1+(i%2)*.6,.8+(i%3)*.22,1.0,[.42+(i%2)*.08,.40,.34]);
+}
+// Parked yellow excavator: tracks, chassis, cab, boom, stick and bucket.
+cube(48,.55,46,5.4,.75,2.3,[.16,.17,.16]); // tracks base
+cube(48,.35,44.9,5.7,.55,.55,[.10,.11,.12]);
+cube(48,.35,47.1,5.7,.55,.55,[.10,.11,.12]);
+cube(48,1.15,46,3.2,.75,1.9,[.86,.55,.08]);
+cube(47.0,2.05,46,1.65,1.65,1.55,[.83,.56,.10]); // cab
+cube(47.0,2.08,46.82,1.22,1.15,.05,[.18,.35,.42]); // glass
+cube(47.0,2.08,45.18,1.22,1.15,.05,[.18,.35,.42]);
+cube(49.2,1.6,46,1.5,.55,1.55,[.91,.62,.08]); // engine cover
+cube(49.1,2.35,46,1.0,.25,.25,[.95,.72,.18]);
+// articulated boom segments and bucket, displayed stationary
+cube(50.3,2.65,46,2.8,.42,.52,[.92,.61,.08]);
+cube(51.45,3.45,46, .48,2.0,.5,[.92,.61,.08]);
+cube(51.5,4.35,46, .95,.22,.55,[.92,.61,.08]);
+cube(52.0,4.55,46,.28,.7,.3,[.20,.22,.22]);
+cube(52.0,4.25,46.15,.75,.22,.75,[.25,.26,.25]);
+cube(52.0,4.25,45.85,.75,.22,.75,[.25,.26,.25]);
+
+// Interactive landmarks: clothing boutique and the player's home.
+cube(28,5.2,-19.35,7.8,1.15,.22,[.08,.32,.62]); // boutique sign
+cube(28,3.7,-19.30,5.8,.18,.18,[.92,.68,.22]); // shop awning
+cube(-28,4.8,37.25,7.4,1.0,.22,[.20,.42,.28]); // home sign
+cube(-28,2.9,37.28,4.2,.12,.18,[.78,.62,.38]); // porch detail
+
+// vertex/index buffers
+const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+const cb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cols),gl.STATIC_DRAW);
+const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(inds),gl.STATIC_DRAW);
+const pLoc=gl.getAttribLocation(prog,'p'),cLoc=gl.getAttribLocation(prog,'c'),mLoc=gl.getUniformLocation(prog,'mvp');
+function bind(){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(pLoc);gl.vertexAttribPointer(pLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.enableVertexAttribArray(cLoc);gl.vertexAttribPointer(cLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib)}
+function matMul(a,b){let o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+function perspective(fovy,aspect,n,f){let t=1/Math.tan(fovy/2),nf=1/(n-f);return new Float32Array([t/aspect,0,0,0,0,t,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0])}
+function lookAt(ex,ey,ez,cx,cy,cz){let zx=ex-cx,zy=ey-cy,zz=ez-cz,l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;let xx=zz,xy=0,xz=-zx;l=Math.hypot(xx,xy,xz);xx/=l;xz/=l;let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*ex+xy*ey+xz*ez),-(yx*ex+yy*ey+yz*ez),-(zx*ex+zy*ey+zz*ez),1])}
+let px=0,pz=5,angle=0,keys={},cash=0,jump=0,jumpV=0;\nlet cameraOrbit=0,cameraHeight=7.5,dragPointer=null,lastTouchX=0,lastTouchY=0;\nlet outfitIndex=0;\nconst outfits=[[.06,.30,.72],[.72,.12,.12],[.12,.48,.25],[.48,.20,.68],[.85,.48,.08]];
+function playerCube(x,y,z,sx,sy,sz,col){ // rendered separately with same cube geometry rebuilt as dynamic simple mesh
+ return;
+}
+// Animated low-poly character. Body parts are rebuilt each frame for articulated movement.
+const pvb=gl.createBuffer(), pcb=gl.createBuffer(), pib=gl.createBuffer();
+let walkPhase=0, moveBlend=0, renderYaw=0;
+function drawPlayer(vp,dt,moving){
+ moveBlend += ((moving?1:0)-moveBlend)*Math.min(1,dt*10);
+ if(moving) walkPhase += dt*11;
+ const swing=Math.sin(walkPhase)*0.62*moveBlend;
+ const bob=Math.abs(Math.sin(walkPhase*2))*0.07*moveBlend;
+ const pv=[],pc=[],pi=[];
+ function box(cx,cy,cz,sx,sy,sz,col,pivotX=0,pivotY=0,pivotZ=0,rotX=0){
+  const faces=[
+   [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+   [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
+   [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],
+   [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]],
+   [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],
+   [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]
+  ];
+  const shades=[.95,.75,1.12,.62,.85,.8];
+  for(let fi=0;fi<6;fi++){
+   const face=faces[fi],base=pv.length/3,k=shades[fi];
+   for(const v of face){
+    let x=cx+v[0]*sx/2, y=cy+v[1]*sy/2, z=cz+v[2]*sz/2;
+    // Rotate around the selected joint (X axis).
+    let yy=y-pivotY,zz=z-pivotZ;
+    let ry=yy*Math.cos(rotX)-zz*Math.sin(rotX);
+    let rz=yy*Math.sin(rotX)+zz*Math.cos(rotX);
+    y=pivotY+ry;z=pivotZ+rz;
+    // Character yaw: local +Z is the forward direction.
+    let wx=x*Math.cos(renderYaw)+z*Math.sin(renderYaw);
+    let wz=-x*Math.sin(renderYaw)+z*Math.cos(renderYaw);
+    pv.push(px+wx, jump+bob+y, pz+wz);
+    pc.push(col[0]*k,col[1]*k,col[2]*k);
+   }
+   pi.push(base,base+1,base+2,base,base+2,base+3);
+  }
+ }
+ // Shoes and legs swing around the hips.
+ box(-.18,.20,.07,.29,.19,.43,[.09,.10,.12],-.18,.76,0,swing);
+ box(.18,.20,.07,.29,.19,.43,[.09,.10,.12],.18,.76,0,-swing);
+ box(-.18,.52,0,.24,.62,.27,[.13,.17,.24],-.18,.82,0,swing);
+ box(.18,.52,0,.24,.62,.27,[.13,.17,.24],.18,.82,0,-swing);
+ // Torso, jacket, collar and neck.
+ box(0,1.18,0,.70,.78,.42,outfits[outfitIndex]);
+ box(0,1.20,.218,.10,.55,.025,[.10,.19,.34]);
+ box(0,1.61,0,.22,.17,.24,[.78,.52,.35]);
+ // Head, hair and face details.
+ box(0,1.88,0,.45,.48,.43,[.78,.52,.35]);
+ box(0,2.12,-.025,.47,.14,.46,[.16,.105,.07]);
+ box(-.225,1.96,0,.10,.23,.40,[.16,.105,.07]);
+ box(.225,1.96,0,.10,.23,.40,[.16,.105,.07]);
+ box(-.105,1.91,.222,.045,.045,.018,[.08,.10,.12]);
+ box(.105,1.91,.222,.045,.045,.018,[.08,.10,.12]);
+ // Arms swing opposite to the legs.
+ box(-.45,1.20,0,.20,.68,.22,[.78,.52,.35],-.45,1.48,0,-swing);
+ box(.45,1.20,0,.20,.68,.22,[.78,.52,.35],.45,1.48,0,swing);
+ box(-.45,.82,.015,.19,.18,.21,[.78,.52,.35],-.45,1.48,0,-swing);
+ box(.45,.82,.015,.19,.18,.21,[.78,.52,.35],.45,1.48,0,swing);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pvb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pv),gl.DYNAMIC_DRAW);
+ gl.enableVertexAttribArray(pLoc);gl.vertexAttribPointer(pLoc,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pcb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pc),gl.DYNAMIC_DRAW);
+ gl.enableVertexAttribArray(cLoc);gl.vertexAttribPointer(cLoc,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(pi),gl.DYNAMIC_DRAW);
+ gl.uniformMatrix4fv(mLoc,false,vp);
+ gl.drawElements(gl.TRIANGLES,pi.length,gl.UNSIGNED_SHORT,0);
+}
+function resize(){let d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);gl.viewport(0,0,canvas.width,canvas.height)}
+addEventListener('resize',resize);resize();
+function bindKey(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))}
+['up','down','left','right'].forEach(k=>bindKey(k,k));
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();let k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key];if(k)keys[k]=true});
+addEventListener('keyup',e=>{let k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key];if(k)keys[k]=false});
+document.getElementById('jump').addEventListener('pointerdown',()=>{if(jump<.05)jumpV=5});
+// Drag on the open 3D view with one finger to orbit the camera.
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'||e.pointerType==='pen'||e.button===0){
+  dragPointer=e.pointerId;lastTouchX=e.clientX;lastTouchY=e.clientY;
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+ }
+});
+canvas.addEventListener('pointermove',e=>{
+ if(dragPointer!==e.pointerId)return;
+ const dx=e.clientX-lastTouchX,dy=e.clientY-lastTouchY;
+ lastTouchX=e.clientX;lastTouchY=e.clientY;
+ cameraOrbit-=dx*.008;
+ cameraHeight=Math.max(4.2,Math.min(12,cameraHeight+dy*.035));
+});
+function endCameraDrag(e){if(dragPointer===e.pointerId)dragPointer=null}
+canvas.addEventListener('pointerup',endCameraDrag);
+canvas.addEventListener('pointercancel',endCameraDrag);
+const actionPanel=document.getElementById('actionPanel');
+const actionTitle=document.getElementById('actionTitle');
+const actionBtn=document.getElementById('actionBtn');
+let nearbyPlace='';
+function updateNearby(){
+ const shopDist=Math.hypot(px-28,pz-(-28));
+ const homeDist=Math.hypot(px-(-28),pz-28);
+ nearbyPlace=shopDist<8?'shop':homeDist<8?'home':'';
+ actionPanel.style.display=nearbyPlace?'block':'none';
+ if(nearbyPlace==='shop'){actionTitle.textContent='👕 CLOTHING STORE';actionBtn.textContent='BUY OUTFIT — $100';}
+ if(nearbyPlace==='home'){actionTitle.textContent='🏡 YOUR HOME';actionBtn.textContent='ENTER HOME';}
+}
+actionBtn.addEventListener('click',()=>{
+ if(nearbyPlace==='shop'){
+  if(cash<100){document.getElementById('message').textContent='You need $100. Complete missions to earn money!';return;}
+  cash-=100;outfitIndex=(outfitIndex+1)%outfits.length;
+  document.getElementById('cash').textContent=cash;
+  document.getElementById('message').textContent='New outfit purchased! Your look has changed.';
+ }else if(nearbyPlace==='home'){
+  document.getElementById('message').textContent='Welcome home! This is your house.';
+ }
+});
+
+let prev=0,started=false,taskIndex=0;
+const tasks=[
+ {name:'📦 Delivery: visit the blue shop',x:28,z:-28,reward:50},
+ {name:'🌳 Visit the city park',x:28,z:28,reward:75},
+ {name:'🏢 Find the office building',x:-55,z:-10,reward:100}
+];
+function updateTaskUI(){
+ const task=tasks[taskIndex];
+ document.getElementById('taskName').textContent=task.name;
+ document.getElementById('taskCount').textContent=(taskIndex+1)+' / '+tasks.length;
+ document.getElementById('reward').textContent='$'+task.reward;
+ document.getElementById('progressBar').style.width='0%';
+}
+function completeTask(){
+ const task=tasks[taskIndex];cash+=task.reward;
+ document.getElementById('cash').textContent=cash;
+ document.getElementById('progressBar').style.width='100%';
+ document.getElementById('message').textContent='Task complete! +$'+task.reward;
+ taskIndex++;
+ if(taskIndex>=tasks.length){
+  tasks.push({name:'🚶 Explore the city: visit the starting square',x:0,z:5,reward:150});
+  document.getElementById('level').textContent=2;
+ }
+ updateTaskUI();
+}
+document.getElementById('startBtn').addEventListener('click',()=>{
+ started=true;document.getElementById('startScreen').style.display='none';
+ document.getElementById('message').textContent='First mission: go to the blue shop!';
+});
+updateTaskUI();
+function frame(t){let dt=Math.min((t-prev)/1000||0,.04);prev=t;
+ let f=started?((keys.up?1:0)-(keys.down?1:0)):0,s=started?((keys.right?1:0)-(keys.left?1:0)):0;
+ let moving=!!(f||s);
+ if(moving){
+  let len=Math.hypot(f,s);f/=len;s/=len;
+  const targetAngle=Math.atan2(s,f);
+  let delta=((targetAngle-angle+Math.PI*3)%(Math.PI*2))-Math.PI;
+  angle+=delta*Math.min(1,dt*12);
+  px+=Math.sin(targetAngle)*dt*8;
+  pz-=Math.cos(targetAngle)*dt*8;
+ }
+ px=Math.max(-78,Math.min(78,px));pz=Math.max(-78,Math.min(78,pz));
+ if(started)updateNearby();\n if(started && taskIndex<tasks.length){
+  const task=tasks[taskIndex];
+  if(Math.hypot(px-task.x,pz-task.z)<5.5)completeTask();
+ }
+ if(jump>0||jumpV>0){jump+=jumpV*dt;jumpV-=12*dt;if(jump<0){jump=0;jumpV=0}}
+ const aspect=canvas.width/canvas.height,proj=perspective(Math.PI/3,aspect,.1,300);
+ const camAngle=angle+cameraOrbit;\n const view=lookAt(px+Math.sin(camAngle)*10,cameraHeight+jump,pz+Math.cos(camAngle)*10,px,1+jump,pz);
+ const vp=matMul(proj,view);
+ const targetYaw=Math.PI-angle;
+ let yawDelta=((targetYaw-renderYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+ renderYaw+=yawDelta*Math.min(1,dt*14);
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(.38,.66,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ bind();gl.uniformMatrix4fv(mLoc,false,vp);gl.drawElements(gl.TRIANGLES,inds.length,gl.UNSIGNED_SHORT,0);
+ drawPlayer(vp,dt,moving);
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
